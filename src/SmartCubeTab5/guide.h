@@ -4,7 +4,8 @@
 //  prossimo passo, con la formula giusta per quel caso. Due metodi:
 //   - a strati (principianti), sette tappe
 //   - CFOP: croce, F2L una coppia alla volta, OLL e PLL riconosciuti da solo
-//  Croce bianca sotto, giallo sopra. C++ puro, provato sul PC da 10000 cubi a caso.
+//  A strati: primo strato (croce e angoli) con il BIANCO sopra, poi bianco sotto;
+//  per girare gli ultimi quattro angoli il bianco torna sopra. CFOP: croce bianca sotto, giallo sempre sopra. C++ puro, provato sul PC da 10000 cubi a caso.
 // ============================================================================
 #pragma once
 #include "cube.h"
@@ -26,8 +27,10 @@ struct GStep {
 };
 static const int GW = FU, GY = FD;                              // bianco (croce) e giallo
 static Ori guideHold(int k) { Ori o = oriUF(GY, FF); oriRot(o, 'y', k); return o; }
+static Ori guideHoldW(int k) { Ori o = oriUF(GW, FF); oriRot(o, 'y', k); return o; }        // bianco sopra: prime due tappe e ultima del metodo a strati
 static Cube algTo(Cube c, Ori h, const std::string &a) { algApply(c, h, a.c_str()); return c; }
 static const char *const AUF[4] = {"", "U ", "U2 ", "U' "};
+static const char *const ADF[4] = {"", "D ", "D2 ", "D' "};
 static int algLen(const std::string &a) { int n = 0; bool in = false; for (char ch : a) { if (ch != ' ' && !in) n++; in = ch != ' '; } return n; }
 
 static int lblStage(const Cube &c) {
@@ -68,17 +71,18 @@ static std::string crossPath(const Cube &c, bool all, const Ori &hold, int *piec
 static int homeCount(const Cube &c, bool corners) {            // angoli bianchi, oppure spigoli di mezzo, a posto
   int n = 0; if (corners) { for (int i = 0; i < 4; i++) n += cornHome(c, i); } else for (int i = 8; i < 12; i++) n += edgeHome(c, i); return n;
 }
+static bool lblUp(int stage) { return stage <= LS_CORN || stage >= LS_YORI; }                 // tappe con il bianco sopra
 static void lblPlan(const Cube &c, GStep &g) {
-  g = GStep(); g.stage = lblStage(c); g.hold = guideHold(0); int best = 999;
-  auto take = [&](const std::string &a, int k, int kind) { int l = algLen(a); if (l < best) { best = l; g.alg = a; g.hold = guideHold(k); g.kind = kind; return true; } return false; };
+  g = GStep(); g.stage = lblStage(c); bool up = lblUp(g.stage); auto H = [&](int k) { return up ? guideHoldW(k) : guideHold(k); }; g.hold = H(0); int best = 999;
+  auto take = [&](const std::string &a, int k, int kind) { int l = algLen(a); if (l < best) { best = l; g.alg = a; g.hold = H(k); g.kind = kind; return true; } return false; };
   switch (g.stage) {
     case LS_CROSS: { int e = 0; g.alg = crossPath(c, false, g.hold, &e); g.pa = GW; g.pb = EF[e][1] / 9; break; }
     case LS_CORN: {
       int n0 = homeCount(c, true);
-      for (int k = 0; k < 4; k++) for (int a = 0; a < 4; a++) { std::string s = AUF[a]; Cube t = algTo(c, guideHold(k), s);
-        for (int r = 1; r <= 5; r++) { s += r > 1 ? " R U R' U'" : "R U R' U'"; t = algTo(t, guideHold(k), "R U R' U'"); if (crossDone(t, GW) && homeCount(t, true) > n0) { if (take(s, k, a ? 1 : 0)) for (int i = 0; i < 4; i++) if (cornHome(t, i) && !cornHome(c, i)) { g.pa = CF[i][1] / 9; g.pb = CF[i][2] / 9; } break; } } }
-      if (best == 999) for (int k = 0; k < 4; k++) {           // angolo bianco incastrato in basso: lo si tira fuori
-        Ori h = guideHold(k); for (int i = 0; i < 4; i++) if (cornHas(i, h.f[FR]) && cornHas(i, h.f[FF]) && c.cp[i] < 4 && !cornHome(c, i)) take("R U R' U'", k, 2); }
+      for (int k = 0; k < 4; k++) for (int a = 0; a < 4; a++) { std::string s = ADF[a]; Cube t = algTo(c, H(k), s);
+        for (int r = 1; r <= 5; r++) { s += r > 1 ? " R' D' R D" : "R' D' R D"; t = algTo(t, H(k), "R' D' R D"); if (crossDone(t, GW) && homeCount(t, true) > n0) { if (take(s, k, a ? 1 : 0)) for (int i = 0; i < 4; i++) if (cornHome(t, i) && !cornHome(c, i)) { g.pa = CF[i][1] / 9; g.pb = CF[i][2] / 9; } break; } } }
+      if (best == 999) for (int k = 0; k < 4; k++) {           // angolo bianco in alto ma sbagliato: lo si manda giu'
+        Ori h = H(k); for (int i = 0; i < 4; i++) if (cornHas(i, h.f[FR]) && cornHas(i, h.f[FF]) && c.cp[i] < 4 && !cornHome(c, i)) take("R' D' R D", k, 2); }
       break; }
     case LS_MID: {
       int n0 = homeCount(c, false); static const char *A[2] = {"U R U' R' U' F' U F", "U' L' U L U F U' F'"};
@@ -102,17 +106,17 @@ static void lblPlan(const Cube &c, GStep &g) {
       const char *A = "U R U' L' U R' U' L"; int bd = 9; auto ok = [&](const Cube &t) { return lblStage(t) > LS_YPOS; };
       for (int k = 0; k < 4; k++) { Cube t = algTo(c, guideHold(k), A); int d = 9; if (ok(t)) d = 1; else for (int j = 0; j < 4; j++) if (ok(algTo(t, guideHold(j), A))) d = 2; if (d < bd) { bd = d; g.alg = A; g.hold = guideHold(k); } }
       g.kind = bd - 1; break; }
-    case LS_YORI: {                                             // tutta la tappa in una formula sola: a meta' il cubo sembra rotto
-      for (int k = 0; k < 4; k++) { Cube t = c; Ori h = guideHold(k); std::string s;
+    case LS_YORI: {                                             // bianco sopra, giallo sotto. Tutta la tappa in una formula sola: a meta' il cubo sembra rotto
+      for (int k = 0; k < 4; k++) { Cube t = c; Ori h = H(k); std::string s;
         for (int i = 0; i < 4; i++) {
-          uint8_t f[54]; int pos = -1; for (int j = 4; j < 8; j++) if (cornHas(j, h.f[FR]) && cornHas(j, h.f[FF])) pos = j;
-          for (int r = 0; r < 3; r++) { toFacelets(t, f); if (f[CF[pos][0]] == GY) break; const char *x = "R' D' R D R' D' R D"; t = algTo(t, h, x); s += (s.empty() ? "" : " ") + std::string(x); }
-          if (i < 3) { t = algTo(t, h, "U"); s += s.empty() ? "U" : " U"; }
+          uint8_t f[54]; int pos = -1; for (int j = 4; j < 8; j++) if (cornHas(j, h.f[FR]) && cornHas(j, h.f[FF])) pos = j;      // l'angolo in basso, davanti a destra
+          for (int n = 0; n < 3; n++) { toFacelets(t, f); if (f[CF[pos][0]] == GY) break; const char *x = "R U R' U' R U R' U'"; t = algTo(t, h, x); s += (s.empty() ? "" : " ") + std::string(x); }
+          if (i < 3) { t = algTo(t, h, "D"); s += s.empty() ? "D" : " D"; }
         }
-        for (int a = 0; a < 4; a++) if (algTo(t, h, AUF[a]) == SOLVED) {
-          s += a ? std::string(" ") + std::string(AUF[a]).substr(0, a == 1 ? 1 : 2) : "";
-          int q = 0; while (s.size() > 1 && (s.size() < 2 ? false : (s.compare(s.size() - 2, 2, " U") == 0 || s == "U"))) { s.resize(s.size() >= 2 ? s.size() - 2 : 0); q++; }   // gli U finali in un colpo solo
-          int e = q & 3; if (e) s += (s.empty() ? "" : " ") + std::string(e == 1 ? "U" : e == 2 ? "U2" : "U'");
+        for (int a = 0; a < 4; a++) if (algTo(t, h, ADF[a]) == SOLVED) {
+          s += a ? std::string(" ") + std::string(ADF[a]).substr(0, a == 1 ? 1 : 2) : "";
+          int q = 0; for (;;) { size_t p = s.rfind(' '); std::string z = p == std::string::npos ? s : s.substr(p + 1); int n = z == "D" ? 1 : z == "D2" ? 2 : z == "D'" ? 3 : 0; if (!n) break; q += n; s.resize(p == std::string::npos ? 0 : p); }      // i D finali in un colpo solo
+          int e = q & 3; if (e) s += (s.empty() ? "" : " ") + std::string(e == 1 ? "D" : e == 2 ? "D2" : "D'");
           if (algTo(c, h, s) == SOLVED) take(s, k, 0);
         } }
       break; }

@@ -5,9 +5,15 @@
 #pragma once
 #include "app.h"
 #include "draw.h"
+#ifndef SC_SIM
+#include "olr_home.h"
+#else
+static bool simHome = false; static bool olrHome() { return simHome; }
+template <class G, class C> static void olrHomeIcon(G &g, int cx, int cy, C col, C bg) { g.fillTriangle(cx - 17, cy, cx + 17, cy, cx, cy - 16, col); g.fillRect(cx - 11, cy, 23, 14, col); g.fillRect(cx - 3, cy + 5, 7, 9, bg); }
+#endif
 
 enum { PG_HOME, PG_WIZ, PG_TIMER, PG_LEARN, PG_GUIDE, PG_ROUX, PG_CASES, PG_CASE, PG_STATS, PG_SET, PG_MOVES };
-enum { B_BACK = 1, B_PILL, B_GO = 10, B_W = 40, B_T = 60, B_G = 80, B_S = 100, B_C = 120, B_FACE = 140, B_L = 160, B_CASE = 200 };
+enum { B_BACK = 1, B_PILL, B_OLRHOME, B_GO = 10, B_W = 40, B_T = 60, B_G = 80, B_S = 100, B_C = 120, B_FACE = 140, B_L = 160, B_CASE = 200 };
 struct Btn { int16_t x, y, w, h; int id; };
 struct Rc { int x, y, w, h; };
 static int SW = 1280, SH = 720; static bool land = true;
@@ -62,9 +68,12 @@ static const char *linkText() {
   if (bt.st == BS_SCAN) return TR("Cerco il cubo...", "Looking for cube..."); if (bt.st == BS_CONN || bt.st == BS_INIT) return TR("Collego...", "Connecting...");
   return TR("Collega il cubo", "Connect cube");
 }
+static bool noHome = false;                                    // col tempo che corre la casetta si nasconde: un tocco per sbaglio perderebbe la risoluzione
 static void header(const char *title, bool back = true) {
-  int x = 20; if (back) { btn(16, 12, 130, 58, B_BACK, TR("Menu", "Menu")); x = 166; }
+  int x = 20; if (olrHome() && !noHome) { btn(16, 12, 66, 58, B_OLRHOME, ""); olrHomeIcon(cv, 49, 42, C_YEL, C_PAN2); x = 98; }      // casetta: torna alla OLR OS
+  if (back) { if (x < 90) x = 16; btn(x, 12, 130, 58, B_BACK, TR("Menu", "Menu")); x += 150; }
   std::string s = linkText(); if (E.linked && E.batt >= 0) s += "  " + std::to_string(E.batt) + "%";
+  if (txtW(title, fS) + x + 10 > SW - 78 - txtW(s.c_str(), fS)) s = !E.linked ? std::string(TR("Cubo", "Cube")) : E.batt >= 0 ? std::to_string(E.batt) + "%" : std::string("ok");      // poco posto: solo l'essenziale
   int w = txtW(s.c_str(), fS) + 62, bx = SW - 16 - w; cv.fillRoundRect(bx, 16, w, 50, 25, C_PAN2); cv.fillCircle(bx + 26, 41, 9, E.linked ? C_GRN : C_LINE); txt(s, bx + 46, 42, fS, C_CHALK, textdatum_t::middle_left); if (focusId == B_PILL) cv.drawRoundRect(bx - 3, 13, w + 6, 56, 28, C_CHALK);
   btns.push_back({(int16_t)bx, 10, (int16_t)w, 62, B_PILL});
   Fnt &f = txtW(title, fB) < bx - x - 10 ? fB : txtW(title, fM) < bx - x - 8 ? fM : fS; txt(title, x, 42, f, C_CHALK, textdatum_t::middle_left);

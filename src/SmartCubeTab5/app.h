@@ -4,7 +4,7 @@
 // ============================================================================
 #pragma once
 #define FW_NAME    "SmartCube Tab5"
-#define FW_VERSION "v0.1"
+#define FW_VERSION "v0.4.1"
 #define CSV_PATH   "/smartcube_tempi.csv"
 #ifndef SC_SIM
 #include <Arduino.h>
@@ -12,6 +12,7 @@
 #include <SD.h>
 #include <SPI.h>
 #include <M5Unified.h>
+#include "olr_sd.h"
 #define GUIDE_ALLOC(n) heap_caps_malloc(n, MALLOC_CAP_SPIRAM)
 #define SOLVER_ALLOC(n) heap_caps_malloc(n, MALLOC_CAP_SPIRAM)
 static void scYield() { static uint32_t t = 0; if (millis() - t > 40) { t = millis(); vTaskDelay(1); } }
@@ -38,10 +39,11 @@ static bool sdOk = false;
 static uint32_t cfgAt = 0;
 static void cfgChanged() { cfgAt = millis() | 1; }
 static void cfgLoop() { if (cfgAt && millis() - cfgAt > 1500) { cfgAt = 0; Preferences p; p.begin("smartcube", false); p.putBytes("cfg", &cfg, sizeof cfg); p.end(); } }
+static void cfgNow() { if (cfgAt) { cfgAt = 0; Preferences p; p.begin("smartcube", false); p.putBytes("cfg", &cfg, sizeof cfg); p.end(); } }      // prima di uscire verso la OLR Home
 static void cfgLoad() {
   Preferences p; p.begin("smartcube", false); Config c; if (p.getBytes("cfg", &c, sizeof c) == sizeof c && c.magic == cfg.magic) cfg = c;
   size_t n = p.getBytesLength("solves"); if (n && n % sizeof(Solve) == 0) { solves.resize(n / sizeof(Solve)); p.getBytes("solves", solves.data(), n); } p.end(); langEn = cfg.lang;
-  SPI.begin(43, 39, 44, 42); sdOk = SD.begin(42, SPI, 20000000);
+  sdOk = olrSdBegin();
 }
 static void solvesSave() {
   if (solves.size() > 100) solves.erase(solves.begin(), solves.end() - 100);

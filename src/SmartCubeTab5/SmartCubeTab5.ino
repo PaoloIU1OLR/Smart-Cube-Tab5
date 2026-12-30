@@ -1,5 +1,5 @@
 /*
-  SmartCube Tab5 v0.1  -  IU1OLR
+  SmartCube Tab5 v0.4.1  -  IU1OLR
   Smart cube Bluetooth sul M5Stack Tab5: scramble guidato, cronometro
   automatico, lezioni passo per passo (a strati, CFOP, Roux), casi OLL e PLL.
 
@@ -14,18 +14,23 @@
     draw.h    disegno e cubo 3D         ui.h pages.h  schermate
     kbd.h     tastiera Tab5             fast_push.h   dalla OLR Suite Tab5
     fonts.h splash_image.h              GENERATI da tools/
+    olr_sd.h    scheda SD, uguale in tutte le app Tab5
+    olr_home.h  apre dalla OLR OS e ci torna (senza Home non fa nulla)
 
   Arduino IDE: scheda "M5Tab5" (core M5Stack 3.3.x), Flash 16 MB, PSRAM enabled,
   partizione "Huge APP", USB Mode "Hardware CDC" (le stesse degli altri progetti).
-  Librerie: M5Unified, M5GFX (facoltativa M5Unit-KEYBOARD).
+  Librerie: M5Unified, M5GFX, M5Unit-KEYBOARD.
 */
 #include <M5Unified.h>
+#include <M5UnitUnified.h>
+#include <M5UnitUnifiedKEYBOARD.h>                              // va incluso QUI: con il solo __has_include di kbd.h Arduino non collega la libreria e la tastiera resta esclusa
 #include "app.h"
 #include "ble.h"
 #include "pages.h"
 #include "kbd.h"
 #include "fast_push.h"
 #include "splash_image.h"
+OLR_APP("smartcube", "SmartCube", FW_VERSION)
 SET_LOOP_TASK_STACK_SIZE(24 * 1024);
 
 struct TEv { int16_t x, y; };
@@ -52,6 +57,7 @@ static void splash(const char *s, int pc) {
   int x = land ? 722 : 60, w = land ? 480 : SW - 120, Y = land ? 560 : y + 450; txt(FW_VERSION, x + w, land ? 474 : Y - 6, fS, C_DIM, textdatum_t::top_right); cv.fillRoundRect(x, Y + 34, w, 10, 5, C_PAN2); cv.fillRoundRect(x, Y + 34, max(10, w * pc / 100), 10, 5, C_YEL); txt(s, x, Y - 4, fS, C_CHALK); pushAll();
 }
 void setup() {
+  olrHomeBegin();                                                // al prossimo riavvio riparte la OLR OS (se c'e')
   auto mc = M5.config(); M5.begin(mc); Serial.begin(115200); cfgLoad();
   M5.Display.setRotation(cfg.rot); cv.setColorDepth(16); cv.setPsram(true); cv.createSprite(M5.Display.width(), M5.Display.height()); layout(); fontsBegin(); scrBright();
   splash(TR("Avvio...", "Starting..."), 20); uint32_t t0 = millis();

@@ -10,8 +10,8 @@ guided scrambles, automatic timing, step-by-step lessons and OLL / PLL practice.
 by **IU1OLR** - YouTube [@iu1olr](https://youtube.com/@iu1olr)
 
 > ### ⚠️ BETA - testers wanted
-> Cube logic, protocols and screens have been checked on a PC. **The Bluetooth link has not been tested
-> on real cubes yet.** Please send reports (working or not!) to **iu1oscarlimaradio@gmail.com** or open an
+> The Bluetooth link works on a real **GAN 356 i Carry**. **Rubik's Connected / GoCube and the other GAN
+> cubes are still to be tested.** Please send reports (working or not!) to **iu1oscarlimaradio@gmail.com** or open an
 > [issue](https://github.com/PaoloIU1OLR/Smart-Cube-Tab5/issues), with your cube model and a photo of the screen.
 
 ![Home](docs/home.png)
@@ -22,8 +22,9 @@ by **IU1OLR** - YouTube [@iu1olr](https://youtube.com/@iu1olr)
 
 | Cube | Status |
 |---|---|
+| GAN 356 i Carry | **tested, works** |
 | Rubik's Connected, GoCube | supported, to be tested |
-| GAN "Gen2": 356 i Carry, i Carry S, 356 i3, 12 ui, Mini ui, Monster Go 3Ai | supported, to be tested |
+| Other GAN "Gen2": i Carry S, 356 i3, 12 ui, Mini ui, Monster Go 3Ai | supported, to be tested |
 | GAN Gen3 / Gen4: i Carry 2, 12 ui Maglev, 14 ui | not yet |
 | No smart cube | scrambles, manual timer and lessons on a virtual cube |
 
@@ -33,16 +34,18 @@ by **IU1OLR** - YouTube [@iu1olr](https://youtube.com/@iu1olr)
 - **Scramble followed move by move**: random state, from the cube as it is now; if you make a mistake it tells you how to go back
 - **Automatic timer**: 15 s inspection, starts at your first move, stops when solved
 - **Statistics**: best, average of 5 and 12, moves per second, cross / F2L / OLL / PLL times; full log in `/smartcube_tempi.csv` on the SD card
-- **Lessons on your own cube**: move letters, layer by layer, CFOP. The app reads the cube and gives the next step. Roux: the stages explained, and the finished ones ticked
+- **Lessons on your own cube**: move letters, layer by layer (white cross and corners on top, then flip), CFOP. The app reads the cube and gives the next step. Roux: the stages explained, and the finished ones ticked
 - **Trainer** for all 57 OLL and 21 PLL cases, with recognition and execution times
 - 3D cube, landscape and portrait with automatic rotation, Italian / English
 - Optional Tab5 Keyboard
+- Works on its own or as an **OLR OS** app: a little house at the top left takes you back to the OLR OS
 
 | | |
 |---|---|
 | ![Choose the cube](docs/connect_choose.png) | ![Check the cube](docs/connect_check.png) |
 | ![Scramble](docs/timer_scramble.png) | ![Solve finished](docs/timer_done.png) |
 | ![Lessons](docs/lessons.png) | ![Layer method](docs/layers.png) |
+| ![Flip the cube](docs/flip.png) | ![Last corners](docs/last_corners.png) |
 | ![CFOP](docs/cfop_oll.png) | ![Cases](docs/cases.png) |
 | ![My times](docs/stats.png) | <img src="docs/portrait.png" width="260" alt="Portrait"> |
 
@@ -52,8 +55,8 @@ Easiest way: the [IU1OLR web flasher](https://paoloiu1olr.github.io/iu1olr-firmw
 
 | File in [`bin/`](bin) | Use |
 |---|---|
-| `SmartCubeTab5_v0.1.bin` | app only - install with **M5Launcher** from the SD card |
-| `SmartCubeTab5_v0.1_merged.bin` | full image - write at address **0x0** (web flasher / esptool / M5Burner) |
+| `SmartCubeTab5_v0.4.1.bin` | app only - install with **M5Launcher** from the SD card |
+| `SmartCubeTab5_v0.4.1_merged.bin` | full image - write at address **0x0** (web flasher / esptool / M5Burner) |
 
 ## First start
 
@@ -72,6 +75,9 @@ Without a cube connected, `u r f d l b` turn the faces, capitals turn them count
 
 ## Changes
 
+- **v0.4.1** - layer method: white on top for the cross and the white corners, then white at the bottom, and white on top again to
+  twist the last four corners, with a clear "flip the cube" message. OLR OS house button on every screen. More reliable SD card reading.
+- **v0.2** - works as an OLR OS app
 - **v0.1** - first version
 
 ## Build

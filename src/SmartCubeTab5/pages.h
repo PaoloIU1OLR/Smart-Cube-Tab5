@@ -93,7 +93,7 @@ static void wizHandle(int id) {
   else if (k == 14) wzGo(WZ_CHECK);
   else if (k == 15) { btCmd('R'); E.c = SOLVED; wzGo(WZ_CHECK); }
 #ifndef SC_SIM
-  else if (k == 16) { btMark(false); ESP.restart(); }
+  else if (k == 16) { btMark(false); cfgNow(); olrAppRestart(); }
 #endif
   else if (k >= 20 && k < 28) { btCmd('C', k - 20); wzGo(WZ_LINK); }
 }
@@ -122,7 +122,7 @@ static void statRow(int x, int y, int w) {
   for (int i = 0; i < 4; i++) { int c = x + w * (2 * i + 1) / 8; txt(n[i], c, y, fS, C_DIM, textdatum_t::top_center); txt(v[i], c, y + 32, fM, C_CHALK, textdatum_t::top_center); }
 }
 static void drawTimer() {
-  header(TR("Cronometro", "Timer")); bool run = ts == TS_RUN; cubeAt({RA.x, RA.y, RA.w, RA.h - 84}); if (!run) holdHint(RA.x, RA.y + RA.h - 74, RA.w); else { char b[50]; float s = (millis() - tRun) / 1000.0f; snprintf(b, 50, TR("%d mosse", "%d moves"), (int)tm_.size()); (void)s; if (!tMan) txt(b, RA.x + RA.w / 2, RA.y + RA.h - 60, fM, C_DIM, textdatum_t::top_center); }
+  bool run = ts == TS_RUN; noHome = run; header(TR("Cronometro", "Timer")); noHome = false; cubeAt({RA.x, RA.y, RA.w, RA.h - 84}); if (!run) holdHint(RA.x, RA.y + RA.h - 74, RA.w); else { char b[50]; float s = (millis() - tRun) / 1000.0f; snprintf(b, 50, TR("%d mosse", "%d moves"), (int)tm_.size()); (void)s; if (!tMan) txt(b, RA.x + RA.w / 2, RA.y + RA.h - 60, fM, C_DIM, textdatum_t::top_center); }
   int x = RB.x + 6, w = RB.w - 12, y = RB.y, by = RB.y + RB.h - 78, sy = by - 92; const char *msg = ""; uint16_t mc = C_DIM; std::string dyn;
   if (ts == TS_WAIT) { if (!TwoPhase::ready) { char b[80]; snprintf(b, 80, TR("Preparo il calcolatore di scramble... %d%%", "Preparing the scramble engine... %d%%"), (int)TwoPhase::progress); dyn = b; } else dyn = TR("Calcolo uno scramble...", "Computing a scramble..."); wrap(dyn.c_str(), x, y, w, fM, C_DIM, 40); y += 60; }
   if ((ts == TS_SCR || (tMan && (ts == TS_READY || ts == TS_INSP))) && fol.tr.size()) { int H = sy - y - 60 - 150; y = tokens(fol, x, y, w, H > 240 ? 240 : H < 120 ? 120 : H, true) + 2;
@@ -154,9 +154,10 @@ static void timerMove(int f, int p, uint32_t ms, uint32_t cms) {
 
 // ---------------------------------------------------------------- lezioni guidate
 enum { GP_ASK, GP_MIX, GP_PLAN, GP_STEP };
-static int gMeth = MT_LBL, gp = GP_ASK, gDone = 0; static GStep gs; static bool gPraise = false;
+static int gMeth = MT_LBL, gp = GP_ASK, gDone = 0; static GStep gs; static bool gPraise = false; static int gFlip = 0; static int gUp = -1;       // gFlip: 1 = il cubo va capovolto adesso, 2 = solo come tenerlo; gUp: colore che stava sopra
+static Ori gHold() { return gMeth == MT_LBL && lblUp(lblStage(E.c)) ? guideHoldW(0) : guideHold(0); }
 static void gPlan() { jobAsk(JB_PLAN, E.c, SOLVED, gMeth); gp = GP_PLAN; fol.clear(); nudF = -1; dirty = true; }
-static void guideOpen(int m) { gMeth = m; gPraise = false; fol.clear(); nudF = -1; setHold(guideHold(0)); goPage(PG_GUIDE); if (E.c == SOLVED) { gp = GP_ASK; } else gPlan(); }
+static void guideOpen(int m) { gMeth = m; gPraise = false; gFlip = 0; gUp = -1; fol.clear(); nudF = -1; setHold(gHold()); goPage(PG_GUIDE); if (E.c == SOLVED) { gp = GP_ASK; } else gPlan(); }
 static const char *gStageName(int m, int s) {
   static const char *a[2][7] = {{"Croce bianca", "Angoli bianchi", "Secondo strato", "Croce gialla", "Spigoli gialli", "Angoli al loro posto", "Angoli girati"}, {"White cross", "White corners", "Second layer", "Yellow cross", "Yellow edges", "Corners in place", "Corners twisted"}};
   static const char *b[2][4] = {{"Croce", "F2L", "OLL", "PLL"}, {"Cross", "F2L", "OLL", "PLL"}}; return m == MT_LBL ? a[langEn][s] : b[langEn][s];
@@ -164,13 +165,13 @@ static const char *gStageName(int m, int s) {
 static std::string gText() {
   std::string s; const char *A = gs.pa >= 0 ? faceLow(gs.pa) : "", *B = gs.pb >= 0 ? faceLow(gs.pb) : "";
   if (gMeth == MT_LBL) switch (gs.stage) {
-    case LS_CROSS: s = TR("Portiamo sotto i quattro spigoli bianchi, ognuno sotto il centro del suo colore. Ora tocca allo spigolo bianco e @B.", "We bring the four white edges to the bottom, each one under the centre of its colour. Now the white and @B edge."); break;
-    case LS_CORN: s = gs.kind == 2 ? TR("Questo angolo bianco \xC3\xA8 gi\xC3\xA0 in basso ma nel posto sbagliato: prima lo tiriamo fuori.", "This white corner is already at the bottom but in the wrong place: first we take it out.") : TR("Angolo bianco, @A e @B. Si gira sopra finch\xC3\xA9 sta sopra al suo posto, poi si ripete R U R' U' finch\xC3\xA9 scende con il bianco sotto.", "White, @A and @B corner. Turn the top until it sits above its place, then repeat R U R' U' until it drops in with white at the bottom."); break;
+    case LS_CROSS: s = TR("Tieni il bianco sopra: portiamo in alto i quattro spigoli bianchi, ognuno sopra il centro del suo colore. Ora tocca allo spigolo bianco e @B.", "Keep white on top: we bring the four white edges up, each one above the centre of its colour. Now the white and @B edge."); break;
+    case LS_CORN: s = gs.kind == 2 ? TR("Questo angolo bianco \xC3\xA8 gi\xC3\xA0 in alto ma nel posto sbagliato: prima lo mandiamo gi\xC3\xB9.", "This white corner is already on top but in the wrong place: first we send it down.") : TR("Angolo bianco, @A e @B. Si gira la faccia sotto finch\xC3\xA9 l'angolo sta proprio sotto al suo posto, poi si ripete R' D' R D finch\xC3\xA9 sale con il bianco in alto.", "White, @A and @B corner. Turn the bottom until it sits right under its place, then repeat R' D' R D until it comes up with white on top."); break;
     case LS_MID: s = gs.kind == 2 ? TR("Lo spigolo che ci serve \xC3\xA8 gi\xC3\xA0 nello strato di mezzo, ma sbagliato: lo mandiamo su, poi lo rimettiamo giusto.", "The edge we need is already in the middle layer, but wrong: we send it up, then put it back correctly.") : gs.kind == 0 ? TR("Spigolo @A e @B: dallo strato sopra scende a DESTRA. Si allontana dal suo posto, poi rientra insieme al suo angolo.", "@A and @B edge: from the top layer it drops to the RIGHT. It moves away from its place, then comes back with its corner.") : TR("Spigolo @A e @B: dallo strato sopra scende a SINISTRA. \xC3\x88 la stessa idea allo specchio.", "@A and @B edge: from the top layer it drops to the LEFT. The same idea, mirrored."); break;
     case LS_YCROSS: s = TR("Ora il giallo: vogliamo una croce sopra, senza badare agli angoli. Dal punto alla L, poi alla riga, poi alla croce: la formula \xC3\xA8 sempre la stessa. Ripetizioni che mancano: ", "Now yellow: we want a cross on top, ignoring the corners. From dot to L, then line, then cross: always the same formula. Repetitions left: "); s += std::to_string(gs.kind + 1) + "."; break;
     case LS_YEDGE: s = TR("Gli spigoli gialli devono combaciare con i centri di lato. Questa formula ne fa girare tre in tondo. Ripetizioni che mancano: ", "The yellow edges must match the side centres. This formula cycles three of them. Repetitions left: "); s += std::to_string(gs.kind + 1) + "."; break;
     case LS_YPOS: s = TR("Mettiamo ogni angolo giallo nel suo posto, anche se \xC3\xA8 girato male. La formula ne scambia tre e lascia fermo quello davanti a destra. Ripetizioni che mancano: ", "We put every yellow corner in its place, even if twisted. The formula cycles three and leaves the front-right one alone. Repetitions left: "); s += std::to_string(gs.kind + 1) + "."; break;
-    case LS_YORI: s = TR("Ultimo passo! Si ripete R' D' R D finch\xC3\xA9 l'angolo davanti a destra ha il giallo sopra, poi si gira SOLO la faccia sopra per portare l'angolo dopo. A met\xC3\xA0 il cubo sembra rovinato: \xC3\xA8 normale, si aggiusta alla fine.", "Last step! Repeat R' D' R D until the front-right corner has yellow on top, then turn ONLY the top face to bring the next corner. Halfway the cube looks broken: that is normal, it fixes itself at the end."); break; }
+    case LS_YORI: s = TR("Ultimi quattro angoli, con il bianco di nuovo in alto. Si ripete R U R' U' finch\xC3\xA9 l'angolo in basso davanti a destra ha il giallo sotto, poi si gira SOLO la faccia sotto per portare l'angolo dopo. A met\xC3\xA0 il cubo sembra rovinato: \xC3\xA8 normale, si aggiusta alla fine.", "Last four corners, with white back on top. Repeat R U R' U' until the bottom front-right corner has yellow facing down, then turn ONLY the bottom face to bring the next corner. Halfway the cube looks broken: that is normal, it fixes itself at the end."); break; }
   else switch (gs.stage) {
     case CS_CROSS: s = TR("Croce bianca in una volta sola: questa \xC3\xA8 la strada pi\xC3\xB9 corta. Prima di partire, prova a vedere tutte le mosse a occhi chiusi.", "White cross in one go: this is the shortest way. Before starting, try to picture every move with your eyes closed."); break;
     case CS_F2L: s = gs.kind ? TR("La coppia @A e @B ha un pezzo chiuso in un posto sbagliato: prima lo liberiamo.", "The @A and @B pair has a piece stuck in the wrong place: first we free it.") : TR("Coppia @A e @B: l'angolo bianco e il suo spigolo si uniscono sopra e scendono insieme.", "@A and @B pair: the white corner and its edge join on top and drop in together."); break;
@@ -193,17 +194,17 @@ static void drawGuide() {
     btn(x, by, 420, 76, B_G, TR("Mescola e inizia", "Scramble and start"), 1); return; }
   if (gp == GP_PLAN || (gp == GP_MIX && !fol.on)) { char b[90]; if (gp == GP_MIX && !TwoPhase::ready) snprintf(b, 90, TR("Preparo il calcolatore... %d%%", "Preparing the engine... %d%%"), (int)TwoPhase::progress); else snprintf(b, 90, "%s", TR("Guardo il cubo...", "Looking at the cube...")); txt(b, x, y + 20, fM, C_DIM); return; }
   if (gp == GP_MIX) { txt(TR("Mescoliamo", "Let's scramble"), x, y, fB, C_CHALK); y += 64; drawFollowBox(x, y, w, by - y - 10); }
-  else { char b[70]; snprintf(b, 70, "%d. %s", gs.stage + 1, gStageName(gMeth, gs.stage)); txt(b, x, y, fB, C_CHALK); y += 62; std::string g = gText(); bool big = wrap(g.c_str(), 0, y, w, fM, 0, 40, false) + 74 * (fol.tr.size() > 11 ? 2 : 1) + 112 < by; y = wrap(g.c_str(), x, y, w, big ? fM : fS, C_CHALK, big ? 40 : 33) + 12; drawFollowBox(x, y, w, by - y - 6); }
+  else { char b[70]; snprintf(b, 70, "%d. %s", gs.stage + 1, gStageName(gMeth, gs.stage)); txt(b, x, y, fB, C_CHALK); y += 62; if (gFlip) { std::string f = repl(repl(gFlip == 1 ? TR("Capovolgi il cubo: ora tieni il @U sopra e il @F davanti.", "Flip the cube over: now hold @U on top and @F in front.") : TR("Tieni il @U sopra e il @F davanti.", "Hold @U on top and @F in front."), "@U", faceName(gs.hold.f[FU])), "@F", faceName(gs.hold.f[FF])); y = wrap(f.c_str(), x, y, w, fM, C_YEL, 40) + 8; } std::string g = gText(); bool big = wrap(g.c_str(), 0, y, w, fM, 0, 40, false) + 74 * (fol.tr.size() > 11 ? 2 : 1) + 112 < by; y = wrap(g.c_str(), x, y, w, big ? fM : fS, C_CHALK, big ? 40 : 33) + 12; drawFollowBox(x, y, w, by - y - 6); }
   if (!E.linked) { btn(x, by, 330, 76, B_G + 1, TR("Fai la mossa", "Do the move"), 1); btn(x + 346, by, 270, 76, B_G + 2, TR("Fai tutto", "Do them all")); } else if (gp == GP_STEP) { btn(x, by, 330, 76, B_G + 3, TR("Riparti da qui", "Restart from here"), fol.off() ? 1 : 0); if (land) txt(TR("Aspetto la tua mossa sul cubo", "Waiting for your move on the cube"), x + 350, by + 38, fS, C_DIM, textdatum_t::middle_left); }
 }
-static void gStepDone() { if (gp == GP_MIX) { setHold(guideHold(0)); gPlan(); return; } if (E.c == SOLVED) { gp = GP_ASK; gPraise = true; nudF = -1; beep(1500, 200); if (cfg.leds && E.linked) btCmd('L'); dirty = true; } else { beep(1100, 80); gPlan(); } }
+static void gStepDone() { if (gp == GP_MIX) { gUp = GW; setHold(gHold()); gPlan(); return; } if (E.c == SOLVED) { gp = GP_ASK; gPraise = true; nudF = -1; beep(1500, 200); if (cfg.leds && E.linked) btCmd('L'); dirty = true; } else { beep(1100, 80); gPlan(); } }
 static bool autoRun = false; static uint32_t autoAt = 0;
 static void virtStep() {                                       // cubo sullo schermo: esegue il passo scritto
   if (E.linked || !fol.on || fol.done()) return; Tok t = fol.tr[fol.i].t; for (int k = 0; k < t.n; k++) { turn(E.c, t.f[k], t.p[k]); cubeAnim(t.f[k], t.p[k]); fol.move(E.c, t.f[k], t.p[k], millis()); }
 }
 static void guideTick() {
   if (page != PG_GUIDE) return;
-  if (gp == GP_PLAN && jobReady() && job.kind == JB_PLAN) { if (job.a != E.c) { gPlan(); return; } gs = jobPlan; if (gs.alg.empty()) { gp = GP_ASK; dirty = true; return; } fol.start(E.c, gs.hold, gs.alg); setHold(fol.hold()); gp = GP_STEP; setNudge(); dirty = true; }
+  if (gp == GP_PLAN && jobReady() && job.kind == JB_PLAN) { if (job.a != E.c) { gPlan(); return; } gs = jobPlan; if (gs.alg.empty()) { gp = GP_ASK; dirty = true; return; } gFlip = gUp == gs.hold.f[FU] ? 0 : gUp >= 0 && gMeth == MT_LBL ? 1 : 2; gUp = gs.hold.f[FU]; fol.start(E.c, gs.hold, gs.alg); setHold(fol.hold()); gp = GP_STEP; setNudge(); dirty = true; }
   if (gp == GP_MIX && !fol.on) { static int pr = -1; if (pr != TwoPhase::progress) { pr = TwoPhase::progress; dirty = true; } if (jobReady() && job.kind == JB_PATH) { if (jobN <= 0 || job.a != E.c) { jobAsk(JB_PATH, E.c, tTarget); return; } fol.start(E.c, Ori(), jobMv, jobN); setNudge(); dirty = true; } }
 }
 static void folMove(int f, int p, uint32_t ms) { bool o = fol.off(); fol.move(E.c, f, p, ms); if (fol.off() && !o) beep(300, 120); setNudge(); setHold(fol.hold()); dirty = true; }
@@ -322,6 +323,9 @@ static void handle(int id) {
   if (!id) return; beep(2400, 12); dirty = true;
   if (id != B_S + 9) armDel = 0;
   if (id == B_BACK) { if (page == PG_WIZ && (bt.st == BS_SCAN || bt.st == BS_IDLE)) btCmd('X'); goPage(page == PG_CASE ? PG_CASES : PG_HOME); return; }
+#ifndef SC_SIM
+  if (id == B_OLRHOME) { cfgNow(); btCmd('X'); delay(200); btMark(false); olrHomeGo(); return; }      // stacca il cubo e torna alla OLR OS
+#endif
   if (id == B_PILL) { if (E.linked) { goPage(PG_WIZ); setHold(Ori()); wzGo(WZ_CHECK); } else { goPage(PG_WIZ); wzGo(btStuck() || bt.st == BS_FAIL ? WZ_NOBT : WZ_PICK); } return; }
   if (id >= B_CASE) { caseOpen(id - B_CASE, false); return; }
   if (id >= B_L && id < B_L + 4) { if (id == B_L) movesOpen(); else if (id == B_L + 3) { goPage(PG_ROUX); setHold(guideHold(0)); } else guideOpen(id - B_L - 1); return; }
@@ -371,7 +375,7 @@ static void tick() { static bool said = false; if (!said && page != PG_WIZ && (b
 
 // tastiera: frecce e INVIO sui pulsanti, ESC menu, SPAZIO tempo / mossa; senza cubo le lettere U R F D L B girano le facce (maiuscola = antiorario)
 static void key(uint8_t kc, char ch) {
-  if (kc == 0x29) { handle(page == PG_HOME ? 0 : B_BACK); return; } if (kc == 0x4F) focusMove(1, 0); else if (kc == 0x50) focusMove(-1, 0); else if (kc == 0x51) focusMove(0, 1); else if (kc == 0x52) focusMove(0, -1);
+  if (kc == 0x29) { handle(page == PG_HOME ? (olrHome() ? B_OLRHOME : 0) : B_BACK); return; } if (kc == 0x4F) focusMove(1, 0); else if (kc == 0x50) focusMove(-1, 0); else if (kc == 0x51) focusMove(0, 1); else if (kc == 0x52) focusMove(0, -1);
   else if (kc == 0x28) { if (focusId) handle(focusId); }
   else if (ch == ' ') { if (page == PG_TIMER) { if (tMan) timerTap(); else if (ts == TS_DONE) newScramble(); } else if (!E.linked) handle(B_G + 1); }
   else if (!E.linked && ch && strchr("urfdlbURFDLB", ch) && (page == PG_HOME || page == PG_GUIDE || page == PG_MOVES || page == PG_ROUX || page == PG_CASE)) { CubeEv e; e.type = CE_MOVE; bool inv = ch < 'a'; e.f = vHold.f[strchr(FCH, inv ? ch : ch - 32) - FCH]; e.p = inv ? 3 : 1; e.ms = millis(); onCube(e); }
