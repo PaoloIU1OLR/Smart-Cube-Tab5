@@ -4,7 +4,7 @@
 // ============================================================================
 #pragma once
 #define FW_NAME    "SmartCube Tab5"
-#define FW_VERSION "v0.4.1"
+#define FW_VERSION "v0.5"
 #define CSV_PATH   "/smartcube_tempi.csv"
 #ifndef SC_SIM
 #include <Arduino.h>

@@ -28,9 +28,9 @@ struct Session { Cube c; bool linked = false; int batt = -1; bool gyro = false; 
 static Session E;
 static Follow fol;
 static int anF = -1, anQ = 0; static uint32_t anT = 0;            // ultimo giro di faccia, animato
-static Quat vq; static Ori vHold; static float nudge = 0; static int nudF = -1, nudDir = 1;
+static Quat vq; static Ori vHold; static float nudge = 0; static int nudF = -1, nudDir = 1, nudQ = 1;
 static bool follow3d() { return cfg.follow && E.linked && E.haveQ; }
-static M3 isoMat() { return mul(rotAx({1, 0, 0}, .50f), rotAx({0, 1, 0}, -.62f)); }
+static M3 isoMat() { return mul(rotAx({0, 0, 1}, -.07f), mul(rotAx({1, 0, 0}, .52f), rotAx({0, 1, 0}, -.66f))); }
 static M3 viewMat() {
   if (follow3d()) return mul(isoMat(), quatMat(E.raw));
   return quatMat(vq);
@@ -79,13 +79,16 @@ static void header(const char *title, bool back = true) {
   Fnt &f = txtW(title, fB) < bx - x - 10 ? fB : txtW(title, fM) < bx - x - 8 ? fM : fS; txt(title, x, 42, f, C_CHALK, textdatum_t::middle_left);
 }
 // cubo dentro un riquadro (cancella solo il riquadro)
-static Rc cubeRc = {0, 0, 0, 0};
+static Rc cubeRc = {0, 0, 0, 0}; static float cubeMs = 0;                 // tempo medio per disegnare il cubo
 static void cubeAt(Rc r) {
-  cubeRc = r; cv.fillRect(r.x, r.y, r.w, r.h, C_BG); int s = (r.w < r.h ? r.w : r.h) * 0.98f;
+  cubeRc = r; cv.fillRect(r.x, r.y, r.w, r.h, C_BG); int s = (r.w < r.h ? r.w : r.h) * 0.93f;
   int lf = -1; float an = 0; if (anF >= 0) { float t = (millis() - anT) / 130.0f; if (t > 1) t = 1; lf = anF; an = -(1 - t) * anQ * 1.5708f; }
   else if (nudF >= 0 && !E.haveQ) { lf = nudF; an = nudDir * .22f * (1 - cosf(millis() / 260.0f)); }
   else if (nudF >= 0) { lf = nudF; an = nudDir * .22f * (1 - cosf(millis() / 260.0f)); }
-  cv.setClipRect(r.x, r.y, r.w, r.h); drawCube(E.c, r.x + r.w / 2, r.y + r.h / 2, s, viewMat(), lf, an); cv.clearClipRect();
+  clX0 = r.x; clY0 = r.y; clX1 = r.x + r.w; clY1 = r.y + r.h; uint32_t t0 = millis();
+  drawCube(E.c, r.x + r.w / 2, r.y + r.h / 2, s, viewMat(), lf, an, nullptr, anF >= 0 && cubeMs > 45);      // se il Tab5 fatica, durante il giro si saltano i riflessi
+  if (anF < 0) cubeMs = (cubeMs * 3 + (millis() - t0) * 1.0f) / 4;
+  if (anF < 0 && nudF >= 0) drawArrow(r.x + r.w / 2, r.y + r.h / 2, s, viewMat(), nudF, nudQ, .5f * (1 - cosf(millis() / 260.0f)));
 }
 static void holdHint(int x, int y, int w) {                     // "tieni: GIALLO sopra, VERDE davanti"
   const char *a = TR("sopra", "on top"), *b = TR("davanti", "in front"); int cx = x + w / 4, dx = w / 2;
@@ -113,7 +116,7 @@ static std::string moveWords(const Tok &t) {                    // la mossa dett
 }
 static void setNudge() {                                       // la faccia da girare "fa cenno" sul cubo disegnato
   nudF = -1; if (!fol.on || fol.done()) return; FMove m; if (fol.off()) { m = fol.dev.back(); m.p = (4 - m.p) & 3; } else { const Tok &t = fol.tr[fol.i].t; if (t.n != 1 || (t.s[0] >= 'a') || strchr(t.s, 'w')) return; m = {t.f[0], t.p[0]}; }
-  nudF = m.f; nudDir = m.p == 3 ? -1 : 1;
+  nudF = m.f; nudDir = m.p == 3 ? -1 : 1; nudQ = m.p == 3 ? -1 : m.p;
 }
 static int hitBtn(int x, int y) { for (int i = (int)btns.size() - 1; i >= 0; i--) if (x >= btns[i].x - 4 && x < btns[i].x + btns[i].w + 4 && y >= btns[i].y - 4 && y < btns[i].y + btns[i].h + 4) return btns[i].id; return 0; }
 static void focusMove(int dx, int dy) {

@@ -1,5 +1,5 @@
 /*
-  SmartCube Tab5 v0.4.1  -  IU1OLR
+  SmartCube Tab5 v0.5  -  IU1OLR
   Smart cube Bluetooth sul M5Stack Tab5: scramble guidato, cronometro
   automatico, lezioni passo per passo (a strati, CFOP, Roux), casi OLL e PLL.
 

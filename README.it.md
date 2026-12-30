@@ -36,7 +36,7 @@ di **IU1OLR** - YouTube [@iu1olr](https://youtube.com/@iu1olr)
 - **Tempi**: migliore, media di 5 e di 12, mosse al secondo, tempi di croce / F2L / OLL / PLL; elenco completo in `/smartcube_tempi.csv` sulla SD
 - **Lezioni sul tuo cubo**: lettere delle mosse, metodo a strati (croce e angoli con il bianco in alto, poi si capovolge), CFOP. L'app legge il cubo e ti dà il passo dopo. Roux: spiega le tappe e segna quelle fatte
 - **Allenamento** su tutti i 57 OLL e i 21 PLL, con tempo di riconoscimento e di esecuzione
-- Cubo 3D, orizzontale e verticale con rotazione automatica, italiano / inglese
+- Cubo 3D in stile fumetto, con una freccia bianca che mostra il verso della mossa (due punte: mezzo giro), orizzontale e verticale con rotazione automatica, italiano / inglese
 - Tab5 Keyboard facoltativa
 - Funziona da sola o come app della **OLR OS**: la casetta in alto a sinistra ti riporta alla OLR OS
 
@@ -55,8 +55,8 @@ Il modo più semplice: il [web flasher IU1OLR](https://paoloiu1olr.github.io/iu1
 
 | File in [`bin/`](bin) | Uso |
 |---|---|
-| `SmartCubeTab5_v0.4.1.bin` | solo app - da installare con **M5Launcher** dalla SD |
-| `SmartCubeTab5_v0.4.1_merged.bin` | immagine completa - da scrivere all'indirizzo **0x0** (web flasher / esptool / M5Burner) |
+| `SmartCubeTab5_v0.5.bin` | solo app - da installare con **M5Launcher** dalla SD |
+| `SmartCubeTab5_v0.5_merged.bin` | immagine completa - da scrivere all'indirizzo **0x0** (web flasher / esptool / M5Burner) |
 
 ## Primo avvio
 
@@ -75,6 +75,7 @@ Senza cubo collegato, `u r f d l b` girano le facce, maiuscole in senso antiorar
 
 ## Versioni
 
+- **v0.5** - cubo ridisegnato nello stile dell'immagine d'avvio, con i bordi morbidi; freccia bianca che si muove con la faccia da girare.
 - **v0.4.1** - metodo a strati: bianco in alto per croce e angoli bianchi, poi bianco sotto, e di nuovo bianco in alto per girare gli
   ultimi quattro angoli, con l'avviso "capovolgi il cubo". Casetta della OLR OS in tutte le schermate. Lettura della SD più affidabile.
 - **v0.2** - funziona come app della OLR OS

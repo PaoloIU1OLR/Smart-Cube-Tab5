@@ -36,7 +36,7 @@ by **IU1OLR** - YouTube [@iu1olr](https://youtube.com/@iu1olr)
 - **Statistics**: best, average of 5 and 12, moves per second, cross / F2L / OLL / PLL times; full log in `/smartcube_tempi.csv` on the SD card
 - **Lessons on your own cube**: move letters, layer by layer (white cross and corners on top, then flip), CFOP. The app reads the cube and gives the next step. Roux: the stages explained, and the finished ones ticked
 - **Trainer** for all 57 OLL and 21 PLL cases, with recognition and execution times
-- 3D cube, landscape and portrait with automatic rotation, Italian / English
+- Cartoon-style 3D cube with a white arrow showing which way to turn (two heads: half turn), landscape and portrait with automatic rotation, Italian / English
 - Optional Tab5 Keyboard
 - Works on its own or as an **OLR OS** app: a little house at the top left takes you back to the OLR OS
 
@@ -55,8 +55,8 @@ Easiest way: the [IU1OLR web flasher](https://paoloiu1olr.github.io/iu1olr-firmw
 
 | File in [`bin/`](bin) | Use |
 |---|---|
-| `SmartCubeTab5_v0.4.1.bin` | app only - install with **M5Launcher** from the SD card |
-| `SmartCubeTab5_v0.4.1_merged.bin` | full image - write at address **0x0** (web flasher / esptool / M5Burner) |
+| `SmartCubeTab5_v0.5.bin` | app only - install with **M5Launcher** from the SD card |
+| `SmartCubeTab5_v0.5_merged.bin` | full image - write at address **0x0** (web flasher / esptool / M5Burner) |
 
 ## First start
 
@@ -75,6 +75,7 @@ Without a cube connected, `u r f d l b` turn the faces, capitals turn them count
 
 ## Changes
 
+- **v0.5** - new cube drawing in the style of the startup image, with smooth edges; white arrow that moves with the face to turn.
 - **v0.4.1** - layer method: white on top for the cross and the white corners, then white at the bottom, and white on top again to
   twist the last four corners, with a clear "flip the cube" message. OLR OS house button on every screen. More reliable SD card reading.
 - **v0.2** - works as an OLR OS app
